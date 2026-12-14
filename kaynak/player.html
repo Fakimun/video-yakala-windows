@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title></title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Segoe UI", sans-serif; color: #fff; }
+  body.idle { cursor: none; }
+  video { width: 100%; height: 100%; background: #000; outline: none; display: block; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: 18px 24px 40px; display: flex; align-items: center; gap: 16px;
+         background: linear-gradient(180deg, #000c, #0000); transition: opacity .35s; z-index: 5; }
+  body.idle .top, body.noui .top { opacity: 0; pointer-events: none; }
+  .ttl { flex: 1; min-width: 0; }
+  .ttl b { display: block; font-size: 19px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 8px #000; }
+  .ttl span { font-size: 13px; color: #ccc; }
+  .qbtn { position: relative; }
+  .qbtn > button { display: flex; align-items: center; gap: 8px; background: #ffffff1f; border: 1px solid #ffffff33; color: #fff; border-radius: 8px;
+    padding: 7px 12px; font: 600 13.5px "Segoe UI"; cursor: pointer; backdrop-filter: blur(8px); }
+  .qbtn > button:hover { background: #ffffff33; }
+  .qbtn .hd { background: linear-gradient(90deg, #ff5c6e, #7c4dff); border-radius: 4px; padding: 0 6px; font-size: 11.5px; letter-spacing: .4px; }
+  .menu { position: absolute; right: 0; top: calc(100% + 8px); background: #16161ef2; border: 1px solid #ffffff22; border-radius: 10px; padding: 6px;
+    min-width: 200px; display: none; box-shadow: 0 16px 40px #000c; }
+  .menu.on { display: block; }
+  .menu h5 { margin: 6px 10px 6px; font-size: 11.5px; color: #999; text-transform: uppercase; letter-spacing: 1px; }
+  .menu button { display: flex; width: 100%; justify-content: space-between; gap: 20px; background: none; border: 0; color: #eee; padding: 9px 12px;
+    border-radius: 6px; font: 14px "Segoe UI"; cursor: pointer; text-align: left; }
+  .menu button:hover { background: #ffffff14; }
+  .menu button.on { color: #ff8a98; font-weight: 600; }
+  .menu button small { color: #888; }
+  #msg { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; max-width: 560px; width: 80%;
+    display: none; background: #111118ee; padding: 26px 30px; border-radius: 14px; border: 1px solid #ffffff1a; line-height: 1.55; z-index: 6; }
+  #msg b { font-size: 18px; display: block; margin-bottom: 6px; }
+  #msg p { color: #aaa; margin: 0 0 18px; font-size: 14px; }
+  #msg .b { display: inline-block; margin: 0 4px; padding: 9px 18px; border-radius: 8px; border: 0; font: 600 14px "Segoe UI"; cursor: pointer; }
+  #msg .w { background: #fff; color: #111; } #msg .g { background: #ffffff22; color: #fff; }
+  #spin { position: fixed; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; border: 4px solid #ffffff22;
+    border-top-color: #ff5c6e; animation: r 0.9s linear infinite; display: none; z-index: 4; pointer-events: none; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  /* alt kontrol çubuğu */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 40px 24px 14px; background: linear-gradient(0deg, #000d, #0000);
+         transition: opacity .35s; z-index: 5; }
+  body.idle .bar, body.noui .bar { opacity: 0; pointer-events: none; }
+  .seek { position: relative; height: 18px; cursor: pointer; display: flex; align-items: center; }
+  .seek .track { position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: #ffffff33; transition: height .15s; }
+  .seek:hover .track { height: 6px; }
+  .seek .buf, .seek .played { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+  .seek .buf { background: #ffffff55; }
+  .seek .played { background: linear-gradient(90deg, #ff5c6e, #b04cd9); }
+  .seek .knob { position: absolute; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #0008;
+                transform: scale(0); transition: transform .15s; }
+  .seek:hover .knob, .seek.drag .knob { transform: scale(1); }
+  .seek .tip { position: absolute; bottom: 22px; transform: translateX(-50%); background: #000d; padding: 3px 8px; border-radius: 5px;
+               font-size: 12.5px; display: none; white-space: nowrap; }
+  .seek:hover .tip { display: block; }
+  .row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .row button { width: 40px; height: 40px; border: 0; background: none; color: #fff; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+  .row button:hover { background: #ffffff1f; }
+  .row button svg { width: 24px; height: 24px; }
+  .row button.big svg { width: 30px; height: 30px; }
+  .vol { display: flex; align-items: center; }
+  .vol input { width: 0; opacity: 0; transition: width .2s, opacity .2s; accent-color: #ff5c6e; cursor: pointer; }
+  .vol:hover input, .vol input:focus { width: 90px; opacity: 1; margin: 0 8px 0 2px; }
+  .time { font-size: 14px; color: #e6e6ee; margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .live { background: #e5383b; border-radius: 4px; padding: 1px 7px; font-size: 12px; font-weight: 700; margin-left: 8px; display: none; }
+  .row .sp { flex: 1; }
+  .row button.txt { width: auto; height: 34px; padding: 0 12px; border-radius: 17px; display: flex; gap: 6px; align-items: center;
+    font: 600 13.5px "Segoe UI"; color: #fff; }
+  .spd { position: relative; }
+  .menu.up { top: auto; bottom: calc(100% + 12px); right: 0; min-width: 180px; }
+  .menu button { white-space: nowrap; }
+  /* ses ve altyazı menüsü */
+  .top .tools { display: flex; gap: 10px; align-items: flex-start; }
+  .menu.wide { min-width: 480px; padding: 10px; }
+  .menu.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .menu.wide .cols > div { max-height: 46vh; overflow-y: auto; }
+  .menu.wide .foot { border-top: 1px solid #ffffff1a; margin-top: 8px; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .menu.wide .foot span { color: #aaa; font-size: 13px; }
+  .menu.wide .foot .off { display: flex; align-items: center; gap: 6px; }
+  .menu.wide .foot .off button { width: 30px; height: 30px; padding: 0; justify-content: center; background: #ffffff14; font-weight: 700; }
+  .menu.wide .foot .off b { min-width: 64px; text-align: center; font-size: 13.5px; }
+  .menu.wide .foot .load { width: auto; color: #ff9aa6; }
+  .menu .none { color: #888; font-size: 13px; padding: 8px 12px; line-height: 1.5; }
+  /* altyazı yazısı */
+  #subs { position: fixed; left: 6%; right: 6%; bottom: 7%; text-align: center; pointer-events: none; z-index: 4; transition: bottom .3s; }
+  body:not(.idle):not(.noui) #subs { bottom: 120px; }
+  #subs span { display: inline; white-space: pre-line; color: #fff; font-weight: 600; line-height: 1.35;
+    font-size: clamp(18px, 2.7vw, 46px); background: #00000059; padding: 2px 10px; border-radius: 6px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    text-shadow: 0 0 4px #000, 0 0 2px #000, 2px 2px 3px #000; }
+  #toast { position: fixed; left: 50%; top: 90px; transform: translateX(-50%); color: #fff; background: #000b; padding: 9px 18px; border-radius: 8px;
+    font-size: 15px; opacity: 0; transition: opacity .35s; pointer-events: none; z-index: 7; }
+</style>
+</head>
+<body>
+<video id="v" autoplay playsinline disablepictureinpicture></video>
+<div class="bar" id="bar">
+  <div class="seek" id="seek"><div class="track"><div class="buf" id="buf"></div><div class="played" id="played"></div></div><div class="knob" id="knob"></div><div class="tip" id="tip"></div></div>
+  <div class="row">
+    <button class="big" id="bp" title="Oynat / Duraklat (Boşluk)"></button>
+    <button id="bb" title="10 sn geri (←)"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/><text x="12" y="15.5" font-size="7.5" fill="currentColor" text-anchor="middle" font-family="Segoe UI" font-weight="700">10</text></svg></button>
+    <button id="bf" title="10 sn ileri (→)"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 12a8 8 0 1 1-2.5-5.8M20 4v4.5h-4.5"/><text x="12" y="15.5" font-size="7.5" fill="currentColor" text-anchor="middle" font-family="Segoe UI" font-weight="700">10</text></svg></button>
+    <div class="vol"><button id="bm" title="Sesi kapat / aç (M)"></button><input type="range" id="vr" min="0" max="1" step="0.01"></div>
+    <span class="time" id="time">0:00 / 0:00</span><span class="live" id="live">CANLI</span>
+    <span class="sp"></span>
+    <button id="bskip" class="txt" title="Jeneriği atla: 85 saniye ileri (S)"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 6v12l8-6zM12 6v12l8-6z" fill="currentColor"/></svg><span>85 sn</span></button>
+    <div class="spd"><button id="bspd" class="txt" title="Oynatma hızı (&lt; / &gt;)">1×</button><div class="menu up" id="spdmenu"></div></div>
+    <button id="bfs" title="Tam ekran (F)"></button>
+  </div>
+</div>
+<div class="top" id="top">
+  <div class="ttl"><b id="t"></b><span id="st"></span></div>
+  <div class="tools">
+    <div class="qbtn" id="favbtn" style="display:none"><button id="fb" title="Favorilere ekle (L)"><svg viewBox="0 0 24 24" style="width:19px;height:19px"><path id="fbp" d="M12 20.5s-7.5-4.4-9.2-9.3C1.6 7.6 4 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.3 0 5.7 3.1 4.5 6.7-1.7 4.9-9.2 9.3-9.2 9.3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="fl">Favori</span></button></div>
+    <div class="qbtn" id="abtn" style="display:none">
+      <button id="ab" title="Ses ve altyazı (C: altyazıyı aç/kapat)"><svg viewBox="0 0 24 24" style="width:20px;height:20px"><rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 11h4M12.5 11h5M6.5 15h7M15.5 15h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="al">Altyazı</span>▾</button>
+      <div class="menu wide" id="amenu"></div>
+    </div>
+    <div class="qbtn" id="qbtn" style="display:none">
+      <button id="qb"><span class="hd" id="qhd">HD</span><span id="ql">Otomatik</span>▾</button>
+      <div class="menu" id="menu"></div>
+    </div>
+  </div>
+</div>
+<div id="subs"></div>
+<input type="file" id="subfile" accept=".srt,.vtt,text/vtt" style="display:none">
+<div id="spin"></div>
+<div id="msg"></div>
+<div id="toast"></div>
+<script src="/hls.min.js"></script>
+<script src="/oynatici.js"></script>
+</body>
+</html>
